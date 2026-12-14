@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Next Set: workout tracker</title>
+<meta name="claude:search" content="A personal gym tracker. Log several exercises at once from a list of 150, follow progress graphs, body weight, water and calories, and send a progress code to a friend. Soft blue gradient with stick-figure icons.">
+<style>
+:root{--bg:#e8eef8;--bg2:#f4ecf6;--card:#fff;--ink:#17202b;--mute:#566273;--line:#c6ced8;--blue:#1d56b8;--red:#b3261e;--green:#17703a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1724;--bg2:#1d1828;--card:#1b2331;--ink:#eef2f6;--mute:#a7b2c0;--line:#394453;--blue:#7daaff;--red:#ff8a80;--green:#6fd391;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1724;--bg2:#1d1828;--card:#1b2331;--ink:#eef2f6;--mute:#a7b2c0;--line:#394453;--blue:#7daaff;--red:#ff8a80;--green:#6fd391;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(160deg,var(--bg),var(--bg2));color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:1rem}
+h1{font-size:1.6rem;margin:.2rem 0}h2{font-size:1.15rem;margin:1.2rem 0 .4rem}
+p{margin:.35rem 0}.m{color:var(--mute);font-size:.9rem}
+section{background:var(--card);border-radius:12px;padding:.8rem;margin:.6rem 0}
+input,select,button,textarea{font:inherit;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:.55rem;width:100%}
+button{cursor:pointer}.go{background:var(--blue);color:var(--card);font-weight:700;border:0;margin-top:.5rem}
+label{display:block;flex:1;font-size:.85rem;color:var(--mute);margin-top:.4rem;min-width:0}
+.row{display:flex;gap:.5rem;align-items:center}
+.pick{display:flex;gap:.5rem;align-items:center;text-align:left;margin-top:.2rem}
+svg.i{width:34px;height:34px;flex:none;color:var(--blue);fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.res{max-height:14rem;overflow:auto}.up{color:var(--green)}.down{color:var(--red)}
+svg.g{width:100%;height:90px;color:var(--blue)}progress{width:100%;height:.8rem;accent-color:var(--blue)}
+.b{width:90px;height:180px;margin:auto;border:3px solid var(--blue);border-radius:18px;position:relative;overflow:hidden}
+.b i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#69c5f5,#2477d0);transition:height .4s}
+.t{display:inline-block;width:12px;height:24px;border-radius:4px;background:#2b8bd8;margin-right:3px;vertical-align:middle}
+textarea{height:5rem;font-size:.8rem}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const EX=`Squat|Front squat|Goblet squat|Hack squat|Smith machine squat|Box squat|Bulgarian split squat|Split squat|Forward lunge|Reverse lunge|Walking lunge|Lateral lunge|Step-up|Leg press|Leg extension|Seated leg curl|Lying leg curl|Nordic curl|Deadlift|Romanian deadlift|Sumo deadlift|Trap bar deadlift|Stiff-leg deadlift|Good morning|Hip thrust|Glute bridge|Cable kickback|Hip abduction machine|Hip adduction machine|Kettlebell swing|Standing calf raise|Seated calf raise|Leg press calf raise|Sled push|Pistol squat|Single-leg deadlift|Back extension|Bench press|Incline bench press|Decline bench press|Close-grip bench press|Dumbbell bench press|Incline dumbbell press|Decline dumbbell press|Chest press machine|Smith machine bench press|Dumbbell fly|Incline dumbbell fly|Cable fly|Low cable fly|Pec deck|Push-up|Incline push-up|Decline push-up|Diamond push-up|Chest dip|Floor press|Overhead press|Seated dumbbell press|Arnold press|Push press|Machine shoulder press|Landmine press|Lateral raise|Cable lateral raise|Front raise|Rear delt fly|Reverse pec deck|Face pull|Upright row|Barbell shrug|Dumbbell shrug|Handstand push-up|Pull-up|Chin-up|Neutral-grip pull-up|Assisted pull-up|Lat pulldown|Close-grip pulldown|Straight-arm pulldown|Row|Pendlay row|Dumbbell row|T-bar row|Seated cable row|Chest-supported row|Machine row|Inverted row|Dumbbell pullover|Rack pull|Barbell curl|EZ-bar curl|Dumbbell curl|Hammer curl|Incline curl|Preacher curl|Concentration curl|Cable curl|Reverse curl|Wrist curl|Triceps pushdown|Rope pushdown|Overhead triceps extension|Skull crusher|Triceps kickback|Triceps dip|Bench dip|Machine triceps extension|Farmer carry|Plank|Side plank|Sit-up|Crunch|Cable crunch|Bicycle crunch|Reverse crunch|Hanging leg raise|Hanging knee raise|Lying leg raise|Russian twist|Ab wheel rollout|Mountain climber|Dead bug|Bird dog|Hollow hold|V-up|Flutter kick|Pallof press|Cable woodchop|Burpee|Jumping jack|Box jump|Jump squat|Jump rope|Battle ropes|Wall ball|Thruster|Power clean|Hang clean|Clean and jerk|Snatch|Medicine ball slam|Turkish get-up|Running|Walking|Cycling|Rowing machine|Elliptical|Stair climber|Swimming`.split('|'),CARDIO=`Running|Walking|Cycling|Rowing machine|Elliptical|Stair climber|Swimming`.split('|');
+const Q='Show up today.|One more rep.|Strong starts now.|Small steps add up.|Keep your promise.|Trust the process.|Progress over perfection.|Form comes first.|You only have to start, and momentum will help with the rest.|The work you do today is something your future self can build on.|A short workout still counts toward the person you want to become.|Rest is part of training, so take it without guilt.|Compare yourself to where you began, not to anyone else.|Consistency will carry you further than one perfect day.'.split('|');
+let S={},ok=true;try{S=JSON.parse(localStorage.getItem('gs'))||{}}catch(e){ok=false}
+S.h=Array.isArray(S.h)?S.h:[];S.wt=S.wt||[];S.food=S.food||[];S.water=S.water||{};S.fr=S.fr||{};S.draft=S.draft||[{},{},{},{},{}];S.goals=S.goals||{};S.act=S.act||{};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const week=k=>{const d=new Date(k+'T12:00');d.setDate(d.getDate()-(d.getDay()+6)%7);return iso(d)};
+const save=()=>{try{localStorage.setItem('gs',JSON.stringify(S))}catch(e){ok=false;alertMsg('This browser isn’t saving data.')}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=v=>String(v??'').trim()!==''&&Number.isFinite(+v)&&+v>=0&&+v<=1e6?+v:null;
+const day=()=>new Date().toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+function alertMsg(t){const m=$('msg');if(m)m.textContent=t}
+function tag(label,a,b){if(a===0&&b!==0)return `<p class="m">${label}: no % (started at 0)</p>`;const v=a===0?0:Math.round((b-a)/a*1000)/10||0;return `<p class="${v>0?'up':v<0?'down':''}">${label}: ${v>0?'+':''}${v}%</p>`}
+const P={squat:'M10 6h20M20 12l-2 10 9 4-3 11M18 22l-7 5 3 10',hinge:'M28 14l-13 7 2 16M22 18v14M16 32h14',bench:'M5 27h28M10 27v9M29 27v9M12 23h18M18 23V9M8 9h22',press:'M8 6h24M13 6l3 11h8l3-11M20 17v11l-6 10M20 28l6 10',pull:'M5 4h30M12 4l5 14h6l5-14M20 18v11l-4 8M20 29l4 8',arm:'M11 8v19h13l5-13M25 11l9 5',core:'M4 33h32M9 32l13-4 6-13M22 28l11 4',cardio:'M22 14l-5 11 8 5-2 9M17 25l-8 9M13 18l9-4 5 7 7 1'};
+function icon(n){const k=CARDIO.includes(n)||/jump|burpee|rope|sled|climber|carry/i.test(n)?'cardio':/plank|sit-up|crunch|leg raise|knee raise|twist|ab |bug|bird|hollow|v-up|flutter|pallof|woodchop/i.test(n)?'core':/curl|triceps|pushdown|skull|wrist/i.test(n)&&!/leg|nordic/i.test(n)?'arm':/pull|row|chin|shrug/i.test(n)?'pull':/deadlift|morning|thrust|bridge|swing|extension|clean|snatch|kickback/i.test(n)&&!/leg ext/i.test(n)?'hinge':/bench|fly|chest|push-up|pec|floor|dip/i.test(n)?'bench':/press|raise|thruster|wall ball|handstand/i.test(n)&&!/leg|calf/i.test(n)?'press':'squat';
+return `<svg class="i" viewBox="0 0 40 40" aria-hidden="true">${k==='bench'?'':`<circle cx="${k==='core'?6:k==='hinge'?32:k==='cardio'?27:k==='arm'?11:20}" cy="${k==='core'?29:k==='hinge'?10:k==='press'?13:k==='pull'?13:k==='arm'?5:8}" r="3"/>`}<path d="${P[k]}"/></svg>`}
+const field=(id,label,v='',extra='type="number" inputmode="decimal" min="0" step="any"')=>`<label>${label}<input id="${id}" value="${esc(v)}" ${extra}></label>`;
+function restore(text){
+let d;try{d=JSON.parse(decodeURIComponent(escape(atob(text.trim()))));if(d.app!=='nextset')throw 0;const x=d.S,n=v=>Number.isFinite(+v)?+v:0,o=v=>v===null||v===undefined?null:n(v);
+x.p={name:String(x.p.name).slice(0,30),age:n(x.p.age),weight:n(x.p.weight),unit:x.p.unit==='kg'?'kg':'lb',goal:o(x.p.goal),cardio:o(x.p.cardio),steps:o(x.p.steps)};
+if(!Array.isArray(x.h)||!x.h.every(e=>e&&e.l))throw 0;
+x.wt=(x.wt||[]).map(e=>({d:String(e.d),v:n(e.v)}));x.food=(x.food||[]).map(e=>({d:String(e.d),n:String(e.n),c:n(e.c)}));
+x.water={d:String(x.water?.d),q:n(x.water?.q)};x.fr=x.fr||{};x.draft=Array.isArray(x.draft)?x.draft:[{},{},{},{},{}];
+x.goals=Object.fromEntries(Object.entries(x.goals||{}).map(([k,v])=>[k,n(v)]));
+x.act=Object.fromEntries(Object.entries(x.act||{}).map(([k,v])=>[k,{d:n(v.d),s:n(v.s)}]));
+d=x}catch(e){return alertMsg('That backup code didn’t work. Copy the whole code and try again.')}
+S=d;save();main();alertMsg('Backup restored.');
+}
+function setup(){
+const p=S.p||{};
+$('app').innerHTML=`<h1>${S.p?'Edit profile':'Set up your profile'}</h1><section>${field('pn','Name',p.name,'maxlength="30"')}${field('pa','Age',p.age)}${field('pw','Starting weight',p.weight)}<label>Units<select id="pu"><option value="lb">lb and miles</option><option value="kg">kg and km</option></select></label><details><summary>Optional goals</summary>${field('pg','Goal weight',p.goal)}<p class="m">Cardio goal (distance/steps): fill in either one</p>${field('pc','Distance goal',p.cardio)}${field('ps2','Daily steps goal',p.steps)}</details><button class="go" id="ps">${S.p?'Save':'Start training'}</button><p id="msg" role="status"></p>${S.p?'':'<details><summary>Restore a backup</summary><textarea id="bk" aria-label="Backup code" placeholder="Paste your backup code"></textarea><button id="br">Restore</button></details>'}</section>`;
+if($('br'))$('br').onclick=()=>restore($('bk').value);
+$('pu').value=p.unit||'lb';$('pu').disabled=!!(S.p&&S.h.length);
+$('ps').onclick=()=>{const name=$('pn').value.trim(),age=num($('pa').value),weight=num($('pw').value);
+if(!name||!age||!weight)return alertMsg('Add your name, age and weight.');
+S.p={name,age,weight,unit:$('pu').value,goal:num($('pg').value),cardio:num($('pc').value),steps:num($('ps2').value)};save();main()};
+}
+const U=()=>S.p.unit,D=()=>U()==='lb'?'mi':'km';
+function main(){
+$('app').innerHTML=`<div class="row"><h1 style="flex:1">Hi, ${esc(S.p.name)}</h1><button id="ed" style="width:auto">Edit</button></div><p>${Q[Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)%Q.length]}</p><p class="m" id="top"></p>
+<h2>Today’s workout</h2><div id="blocks"></div><button id="add">Add another exercise</button><button class="go" id="log">Log workout</button><p id="msg" role="status">${ok?'':'This browser isn’t saving data.'}</p>
+<h2>Distance and steps</h2><section id="steps"></section><h2>Weight journey</h2><section id="weight"></section><h2>Progress</h2><div id="hist"></div><button id="undo">Undo last logged exercise</button>
+<h2>Water (optional)</h2><section id="water"></section><h2>Calories (optional)</h2><section id="food"></section>
+<h2>Back up and restore</h2><section><p class="m">Save your backup code somewhere private, like your Notes app. Restoring replaces what’s on this device.</p><button id="bm">Make backup code</button><textarea id="bk" aria-label="Backup code" placeholder="Your backup code, or paste one to restore"></textarea><button id="br">Restore</button></section>
+<h2>Friends</h2><section><p class="m">Send your code to someone you trust. It holds your name, weights and workouts as of now.</p><button id="mk">Make my progress code</button><textarea id="code" aria-label="Progress code" placeholder="Your code, or paste a friend’s"></textarea><button id="rd">Open a friend’s code</button><div id="friends"></div></section>`;
+$('bm').onclick=()=>{$('bk').value=btoa(unescape(encodeURIComponent(JSON.stringify({app:'nextset',S}))));$('bk').select();navigator.clipboard?.writeText($('bk').value).catch(()=>{})};
+let armed=false;$('br').onclick=()=>{if(!armed){armed=true;$('br').textContent='Tap again to replace my data';return}armed=false;$('br').textContent='Restore';restore($('bk').value)};
+$('ed').onclick=setup;
+$('add').onclick=()=>{S.draft.push({});save();blocks()};
+$('log').onclick=()=>{const rows=S.draft.filter(b=>b.n);
+if(!rows.length||rows.some(b=>num(b.w)===null||num(b.r)===null))return alertMsg('Fill in both numbers for each exercise you picked.');
+if(new Set(rows.map(b=>b.n)).size<rows.length)return alertMsg('The same exercise is in two blocks. Keep one.');
+rows.forEach(b=>S.h.push({d:day(),k:iso(new Date()),l:{[b.n]:[+b.w,+b.r]}}));S.draft=[{},{},{},{},{}];save();blocks();hist();steps();alertMsg(`Logged ${rows.length} exercise${rows.length>1?'s':''}.`)};
+$('undo').onclick=()=>{S.h.pop();save();hist();steps()};
+$('mk').onclick=()=>{const c=btoa(unescape(encodeURIComponent(JSON.stringify({name:S.p.name,unit:U(),wt:[S.p.weight,now()],h:S.h.slice(-200)}))));$('code').value=c;$('code').select();navigator.clipboard?.writeText(c).catch(()=>{})};
+$('rd').onclick=()=>{let f;try{f=JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))));if(!f.name||!Array.isArray(f.h))throw 0}catch(e){return $('friends').innerHTML='<p>That code didn’t work. Ask for a new one.</p>'}
+$('friends').innerHTML=`<p>Accept ${esc(f.name)}’s progress?</p><div class="row"><button id="yes">Accept</button><button id="no">Decline</button></div>`;
+$('yes').onclick=()=>{S.fr[f.name]=f;save();friends()};$('no').onclick=()=>{$('code').value='';friends()}};
+blocks();steps();weight();hist();water();food();friends();
+}
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
+function blocks(){
+$('blocks').innerHTML='';
+S.draft.forEach((b,i)=>{const s=document.createElement('section');$('blocks').append(s);
+const draw=()=>{
+if(!b.n){s.innerHTML=`<input type="search" placeholder="Exercise ${i+1}: search" aria-label="Exercise ${i+1}" autocomplete="off"><div class="res"></div>`;
+const q=s.querySelector('input'),r=s.querySelector('.res');
+q.oninput=()=>{const t=q.value.trim(),k=norm(t),m=k?EX.filter(n=>norm(n).includes(k)):[];if(k&&!m.some(n=>norm(n)===k))m.push(t);r.innerHTML=m.map(n=>`<button class="pick" data-n="${esc(n)}">${icon(n)}${esc(n)}</button>`).join('')};
+r.onclick=e=>{const x=e.target.closest('button');if(x){b.n=x.dataset.n;save();draw()}};return}
+const c=CARDIO.includes(b.n);
+s.innerHTML=`<div class="row">${icon(b.n)}<b style="flex:1">${esc(b.n)}</b><button style="width:auto">Change</button></div><div class="row"><label>${c?'Distance ('+D()+')':'Weight ('+U()+')'}<input type="number" inputmode="decimal" min="0" step="any" value="${esc(b.w??'')}"></label><label>${c?'Minutes':'Reps or seconds'}<input type="number" inputmode="decimal" min="0" step="any" value="${esc(b.r??'')}"></label></div>`;
+if(!c){s.insertAdjacentHTML('beforeend',`<label>Lifting goal for this exercise, optional (${U()})<input type="number" inputmode="decimal" min="0" step="any" value="${esc(S.goals[b.n]??'')}"></label>`);const g=s.querySelectorAll('input')[2];g.onchange=()=>{const v=num(g.value);if(v)S.goals[b.n]=v;else delete S.goals[b.n];save();hist()}}
+const[w,r]=s.querySelectorAll('input');w.oninput=()=>{b.w=w.value;save()};r.oninput=()=>{b.r=r.value;save()};
+s.querySelector('button').onclick=()=>{delete b.n;delete b.w;delete b.r;save();draw()}};
+draw()});
+}
+const now=()=>S.wt.length?S.wt[S.wt.length-1].v:S.p.weight;
+function weight(){
+const a=S.p.weight,c=now(),g=S.p.goal;
+const done=g===null?0:g===a?(c===g?100:0):Math.max(0,Math.min(100,(c-a)/(g-a)*100));
+$('weight').innerHTML=`<p>Start ${a} ${U()} · Now ${c} ${U()}${g===null?'':` · Goal ${g} ${U()}`}</p>${g===null?'':`<progress max="100" value="${done}"></progress><p class="m">${Math.round(done)}% of the way to your goal</p>`}<p class="m">Change since start: ${+(c-a).toFixed(2)} ${U()} (${Math.round((c-a)/a*1000)/10||0}%)</p><div class="row"><input id="wv" type="number" inputmode="decimal" placeholder="Today’s weight" aria-label="Today’s weight"><button id="wa" style="width:auto">Save</button></div>`;
+$('wa').onclick=()=>{const v=num($('wv').value);if(v){S.wt.push({d:day(),v});save();weight()}};
+}
+function hist(){
+const names=[...new Set([...S.h].reverse().flatMap(e=>Object.keys(e.l)))];
+$('hist').innerHTML=names.map(n=>{
+const a=S.h.filter(e=>Object.hasOwn(e.l,n)).map(e=>({d:e.d,w:+e.l[n][0],r:+e.l[n][1]})),car=CARDIO.includes(n);
+const body=a.every(x=>x.w===0),ys=a.map(x=>body?x.r:x.w),lo=Math.min(...ys),hi=Math.max(...ys);
+const pts=ys.map((y,k)=>[a.length>1?6+k*288/(a.length-1):150,hi>lo?82-(y-lo)*74/(hi-lo):45]);
+const f=a[0],p=a[a.length-2],c=a[a.length-1],main=body?'r':'w',label=body?(car?'Minutes':'Reps'):(car?'Distance':'Weight');
+const goal=car?S.p.cardio:S.goals[n],best=Math.max(...a.map(x=>x.w));
+return `<section><div class="row">${icon(n)}<b>${esc(n)}</b></div>${p?tag(label+' since last time',p[main],c[main])+tag(label+' since first log',f[main],c[main])+(body?'':tag((car?'Minutes':'Reps')+' since last time',p.r,c.r)):'<p class="m">Log it again to see your percentage change.</p>'}<svg class="g" viewBox="0 0 300 90" role="img" aria-label="${label} over time"><polyline fill="none" stroke="currentColor" stroke-width="3" points="${pts.join(' ')}"/>${pts.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="4" fill="currentColor"/>`).join('')}</svg>${goal&&!body?`<progress max="${goal}" value="${Math.min(best,goal)}"></progress><p class="m">Best ${best} of ${goal} ${car?D():U()} goal</p>`:''}${a.slice(-5).reverse().map(x=>`<p class="m">${esc(x.d)}: ${x.w} ${car?D():U()} × ${x.r}${car?' min':''}</p>`).join('')}</section>`}).join('')||'<p class="m">Log a workout to start your graphs.</p>';
+$('undo').hidden=!S.h.length;
+}
+function steps(){
+const today=iso(new Date()),a=S.act[today]||{},W={};
+const add=(k,d,s)=>{const x=W[week(k)]=W[week(k)]||{d:0,s:0};x.d+=d;x.s+=s};
+add(today,0,0);
+Object.entries(S.act).forEach(([k,v])=>add(k,v.d||0,v.s||0));
+S.h.forEach(e=>Object.entries(e.l).forEach(([n,v])=>{const t=new Date(e.d);const k=e.k||(isNaN(t)?null:iso(t));if(k&&CARDIO.includes(n))add(k,+v[0],0)}));
+const line=x=>`${+x.d.toFixed(2)} ${D()} · ${x.s.toLocaleString()} steps`;
+const keys=Object.keys(W).sort().reverse(),now=week(today);
+$('steps').innerHTML=`<p><b>This week: ${line(W[now])}</b></p><p class="m">Weeks run Monday to Sunday. Logged cardio is already counted, so enter only other distance here.</p><div class="row">${field('ad','Distance today ('+D()+')',a.d??'')}${field('as','Steps today',a.s??'')}</div><button class="go" id="av">Save today</button>${S.p.steps?`<progress max="${S.p.steps}" value="${Math.min(a.s||0,S.p.steps)}"></progress><p class="m">Today: ${(a.s||0).toLocaleString()} of ${S.p.steps.toLocaleString()} steps</p>`:''}${keys.filter(k=>k!==now).slice(0,6).map(k=>`<p class="m">Week of ${k}: ${line(W[k])}</p>`).join('')}`;
+$('av').onclick=()=>{S.act[today]={d:num($('ad').value)||0,s:Math.round(num($('as').value)||0)};save();steps()};
+}
+function water(){
+const q=S.water.d===day()?S.water.q:0,full=Math.floor(q/4),oz=U()==='lb';
+$('top').innerHTML=q?`Daily intake: ${'<span class="t"></span>'.repeat(Math.min(full,12))} ${q/4} bottle${q===4?'':'s'}`:'';
+$('water').innerHTML=`<div class="b" role="img" aria-label="Current bottle ${q%4*25}% full"><i style="height:${q%4*25}%"></i></div><p style="text-align:center">${full} full · ${oz?+(q*4.225).toFixed(1)+' fl oz':q*125+' mL'} today</p><div class="row"><button id="wm">Remove</button><button id="wp" class="go" style="margin:0">Add ¼ bottle</button></div>`;
+const set=v=>{S.water={d:day(),q:Math.max(0,v)};save();water()};$('wp').onclick=()=>set(q+1);$('wm').onclick=()=>set(q-1);
+}
+function food(){
+const t=S.food.filter(x=>x.d===day());
+$('food').innerHTML=`<p><b>${+t.reduce((s,x)=>s+x.c,0).toFixed(1)}</b> calories today</p>${t.map(x=>`<p class="m">${esc(x.n||'Food')}: ${x.c}</p>`).join('')}<div class="row"><input id="fn" placeholder="Food" aria-label="Food"><input id="fc" type="number" inputmode="numeric" placeholder="Calories" aria-label="Calories"></div><button class="go" id="fa">Add food</button>${t.length?'<button id="fu">Remove last food</button>':''}`;
+$('fa').onclick=()=>{const c=num($('fc').value);if(c!==null){S.food.push({d:day(),n:$('fn').value.trim(),c});save();food()}};
+if($('fu'))$('fu').onclick=()=>{S.food.pop();save();food()};
+}
+function friends(){
+$('friends').innerHTML=Object.values(S.fr).map(f=>`<details><summary>${esc(f.name)}</summary><p class="m">Weight: ${esc(f.wt?.[0])} to ${esc(f.wt?.[1])} ${esc(f.unit)}</p>${f.h.slice(-10).reverse().map(e=>Object.entries(e.l).map(([n,v])=>`<p class="m">${esc(e.d)}: ${esc(n)} ${esc(v[0])} × ${esc(v[1])}</p>`).join('')).join('')}<button data-f="${esc(f.name)}">Remove</button></details>`).join('');
+$('friends').onclick=e=>{const k=e.target.dataset?.f;if(k){delete S.fr[k];save();friends()}};
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('water')){water();food();steps()}});
+S.p?main():setup();
+</script>
+</body>
+</html>
